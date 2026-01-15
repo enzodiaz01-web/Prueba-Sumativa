@@ -11,6 +11,14 @@ class SlidingPuzzle{
     int cols;
     Pieza** arreglo;
     public:
+    SlidingPuzzle(int fila, int col) {
+        filas = fila;
+        cols = col;
+        arreglo = new Pieza*[filas];
+        for(int i = 0; i < filas; i++) {
+            arreglo[i] = nullptr;
+        }
+    }
     bool moverPieza(int ID){
         Pieza* pieza = nullptr;
         Pieza* vacio =  nullptr;
@@ -34,12 +42,12 @@ class SlidingPuzzle{
         int difFila = pieza->fila - vacio->fila;
         int difCol = pieza->col - vacio->col;
         if(difFila<0){
-            difFila=difCol*-1;
+            difFila=difFila*-1;
         }
         if(difCol<0){
             difCol = difCol*-1;
         }
-        if(difFila = difCol==1){
+        if(difFila + difCol==1){
             int temp = pieza->valor;
             pieza->valor=vacio->valor;
             vacio->valor=temp;
@@ -48,4 +56,3 @@ class SlidingPuzzle{
         return false;
     }
 };
-

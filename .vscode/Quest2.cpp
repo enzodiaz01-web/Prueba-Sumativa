@@ -1,100 +1,93 @@
+//Enzo Diaz Parra, 21.653.611-8
+
+
 #include <iostream>
 #include <string>
 #include <stack>
 using namespace std;
-void resolver(string ecuacion){
-    stack <double> nums;
-    stack <char> operacion;
-    for(int i =0;i<ecuacion.length();i++){
-        char aux = ecuacion[i];
-        if(esNum(aux)){
-            double valor=0;
-            while(i<ecuacion.length() && esNum(ecuacion[i])){
-                valor = (valor*10) + (ecuacion[i]- '0');
-                i++;
-            }
-            i--;
-            nums.push(valor);
-        }else if(aux=='('){
-            operacion.push('(');
-        }
-        else if (aux==')'){
-            while(!operacion.empty() && operacion.top()!='('){
-                if(Tope(nums,operacion)==false){
-                    cout<<"Ecuacion mas escrita"<<endl;
-                    return;
-                }
-            }if(!operacion.empty())operacion.pop();
-            else{
-                cout<<"Parentesis desbalanceado"<<endl;
-                return;
-            }
-        }
-        else if(aux=='+' || aux=='-' || aux =='*' || aux=='/'){
-            while(!operacion.empty() && Precedencia(operacion.top())>= obtenerPrecedencia(aux)){
-                if (Tope(nums, operacion) == false) {
-                    cout << "Error: Ecuacion mal descrita" << endl;
-                    return;
-                }
-            }
-            operacion.push(aux);
-        }
-         else {
-            cout << "Error: Caracter invalido" << endl;
-            return;
-        }
-    }
-    while (!operacion.empty()) {
-        if (operacion.top() == '(') {
-            cout << "Error: Parentesis desbalanceados" << endl;
-            return;
-        }
-        if (procesarTope(nums, operacion) == false) {
-            cout << "Error: Ecuacion mal descrita" << endl;
-            return;
-        }
-    }
-
-    if (nums.size() == 1 && operacion.empty()) {
-        cout << "Resultado: " << nums.top() << endl;
-    } else {
-        cout << "Error: Ecuacion mal descrita" << endl;
-    }
+bool huboError = false;
+bool esInt(char c){
+    return (c>='0' && c <='9');
 }
-
-bool esNum(char c) {
-    if (c >= '0' && c <= '9') {
-        return true;
+void Tope(stack<double>& vals, stack<char>& ops){
+    if (vals.size() < 2) {
+        cout << "Error: Faltan numeros para operar." << endl;
+        huboError = true;
+        return;
     }
-    return false;
+    double val2 = vals.top(); vals.pop();
+    double val1 = vals.top(); vals.pop();
+    char op = ops.top(); ops.pop();
+    double res = 0;
+    if (op == '+') res = val1 + val2;
+    else if (op == '-') res = val1 - val2;
+    else if (op == '*') res = val1 * val2;
+    else if (op == '/') {
+        if (val2 == 0) {
+            cout << "Error: Division por cero." << endl;
+            huboError = true;
+            return;
+        }
+        res = val1 / val2;
+    }
+    vals.push(res);
 }
-
-int Precedencia(char op) {
+int Papomuda(char op) {
     if (op == '+' || op == '-') return 1;
     if (op == '*' || op == '/') return 2;
     return 0;
 }
-
-double calcular(double a, double b, char op) {
-    if (op == '+') return a + b;
-    if (op == '-') return a - b;
-    if (op == '*') return a * b;
-    if (op == '/') {
-        if (b != 0) return a / b;
+double resolverEcu(string ecuacion){
+    huboError=false;
+    stack<double> valores;
+    stack<char> operadores;
+    for(int i =0;i<ecuacion.length(); i++){
+        if(huboError) return 0;
+        char caracter = ecuacion[i];
+        if(caracter==' ') continue;
+        if(esInt(caracter)){
+            string numero_string = "";
+            while (i < ecuacion.length() && esInt(ecuacion[i])) {
+                numero_string += ecuacion[i];
+                i++;
+            }
+            i--;
+            double valor=stoi(numero_string);
+            valores.push(valor);
+        }
+        else if(caracter=='(') {
+            operadores.push('(');
+        }
+        else if (caracter==')'){
+            while(!operadores.empty() && operadores.top()!='('){
+                Tope(valores, operadores);  
+                if(huboError) return 0;
+            }
+            if(!operadores.empty()) operadores.pop();
+            else{
+                cout<<"Error: parantesis desbalanceado"<<endl;
+                huboError=true;
+                return 0;
+            }
+        }else if (caracter=='+' || caracter=='-' || caracter=='*'|| caracter=='/'){
+            while(!operadores.empty() && operadores.top() !='(' && Papomuda(operadores.top())>=Papomuda(caracter)){
+                Tope(valores,operadores);
+                if(huboError) return 0;
+            }
+            operadores.push(caracter);
+        }else{
+            cout<<"Error: Caracter desconocido"<<endl;
+            huboError=true;
+            return 0;
+        }
     }
-    return 0;
-}
-
-bool Tope(stack<double> &numeros, stack<char> &operadores) {
-    if (numeros.empty()) return false;
-    double b = numeros.top(); numeros.pop();
-
-    if (numeros.empty()) return false;
-    double a = numeros.top(); numeros.pop();
-
-    if (operadores.empty()) return false;
-    char op = operadores.top(); operadores.pop();
-
-    numeros.push(calcular(a, b, op));
-    return true;
+    while (!operadores.empty()) {
+        if (valores.size() < 2 || operadores.top() == '(') {
+            cout << "Error: Parentesis sin cerrar." << endl; huboError = true; return 0;
+        }
+        Tope(valores,operadores);
+        if (huboError) return 0;
+    }
+    if (valores.empty()) return 0;
+    return valores.top();
 }
